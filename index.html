@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elo Vasco ↔ Elo FIDE — Calculadora</title>
+<meta name="description" content="Calculadora para convertir entre el Elo Vasco y el Elo FIDE con la fórmula del estudio de Pedro Castro. Conversión aproximada con gráfica y tabla de referencia.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061613'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23f2c46d'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#03110e; --bg2:#061c17; --surface:rgba(255,255,255,.04); --surface2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.1); --line2:rgba(255,255,255,.18);
+  --text:#eef5f1; --muted:#98b3aa; --muted2:#6c8a80;
+  --gold:#f2c46d; --gold2:#ffe2a6; --amber:#e79a3c;
+  --emerald:#42d6a4; --emerald2:#8bf0cc; --teal:#5fd0ff;
+  --font-head:'Space Grotesk',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-body:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+::selection{background:rgba(66,214,164,.35)}
+.bg-glow{position:fixed;inset:0;z-index:-2;pointer-events:none;background:
+  radial-gradient(900px 540px at 80% -10%,rgba(66,214,164,.22),transparent 62%),
+  radial-gradient(760px 520px at 2% 26%,rgba(242,196,109,.11),transparent 62%),
+  radial-gradient(700px 600px at 55% 108%,rgba(95,208,255,.09),transparent 62%),
+  linear-gradient(180deg,#03110e 0%,#051913 48%,#03110e 100%)}
+.bg-grid{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.3;
+  background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 25%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 25%,transparent 80%)}
+.wrap{width:min(1120px,92vw);margin:0 auto}
+header.site{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:rgba(3,17,14,.74);border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
+header.site.scrolled{border-bottom-color:var(--line);background:rgba(3,17,14,.9)}
+.nav{display:flex;align-items:center;gap:18px;height:70px}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--font-head);font-weight:700;font-size:1.14rem;flex:none}
+.brand .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:20px;color:#0a1a15;
+  background:linear-gradient(135deg,var(--emerald2),var(--emerald) 55%,#1fa77d);box-shadow:0 6px 22px rgba(66,214,164,.35)}
+.navlinks{display:flex;gap:4px;margin-left:auto;align-items:center}
+.navlinks a{font-size:.85rem;color:var(--muted);padding:8px 12px;border-radius:999px;transition:.2s;white-space:nowrap}
+.navlinks a:hover{color:var(--text);background:var(--surface2)}
+.nav-actions{display:flex;align-items:center;gap:9px;flex:none}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);gap:2px}
+.lang button{border:0;background:transparent;color:var(--muted);font-size:.76rem;font-weight:600;padding:5px 9px;border-radius:999px;cursor:pointer}
+.lang button.active{background:linear-gradient(135deg,var(--emerald2),var(--emerald));color:#062119}
+.hero{padding:70px 0 36px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:.75rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:var(--emerald2);
+  border:1px solid rgba(66,214,164,.3);background:rgba(66,214,164,.07);padding:7px 13px;border-radius:999px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 14px var(--emerald);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45;transform:scale(.82)}}
+h1{font-family:var(--font-head);font-weight:700;font-size:clamp(2.5rem,5.4vw,4.6rem);line-height:1;letter-spacing:-.035em;margin:18px 0 12px}
+h1 .grad{background:linear-gradient(105deg,#fff 6%,var(--emerald2) 40%,var(--gold2) 78%,#fff 105%);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.hero p.lead{font-family:var(--font-head);font-size:clamp(1.05rem,1.6vw,1.3rem);font-weight:500;color:#d9ece5;max-width:42em;margin:0 0 10px}
+.hero p.sub{color:var(--muted);max-width:42em;margin:0}
+section{padding:60px 0 6px}
+h2{font-family:var(--font-head);font-weight:700;font-size:clamp(1.7rem,3.2vw,2.6rem);line-height:1.08;letter-spacing:-.025em;margin:12px 0 10px}
+h2 .grad{background:linear-gradient(100deg,#fff,var(--emerald2) 50%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-sub{color:var(--muted);margin:0;max-width:46em}
+.calc-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;align-items:stretch;margin-top:30px}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:22px;padding:24px}
+.elo-calc{display:flex;flex-direction:column;gap:16px}
+.mode-switch{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:rgba(0,0,0,.22);gap:3px;align-self:flex-start}
+.mode-switch button{border:0;background:transparent;color:var(--muted);font-size:.8rem;font-weight:600;padding:8px 12px;border-radius:9px;cursor:pointer}
+.mode-switch button.active{background:linear-gradient(135deg,var(--emerald2),var(--emerald));color:#062119}
+.input-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.input-row input[type=number]{width:130px;background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;color:var(--text);font-family:var(--font-mono);font-size:1.35rem;font-weight:500;padding:10px 13px;outline:none}
+.input-row input[type=number]:focus{border-color:var(--emerald)}
+.input-row input[type=range]{flex:1;min-width:160px;accent-color:var(--emerald)}
+.result{border:1px solid rgba(242,196,109,.3);background:rgba(242,196,109,.06);border-radius:18px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.result .lab{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.result .val{font-family:var(--font-head);font-size:2.5rem;font-weight:700;color:var(--gold2);line-height:1.05}
+.result .both{font-size:.8rem;color:var(--muted);font-family:var(--font-mono);margin-top:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line2);background:var(--surface2);color:#dbe9e4;font-size:.78rem;font-weight:600;padding:7px 11px;border-radius:10px;cursor:pointer;transition:.2s}
+.btn:hover{border-color:rgba(66,214,164,.5);color:var(--emerald2);background:rgba(66,214,164,.1)}
+.btn.ok{background:rgba(66,214,164,.15);border-color:rgba(66,214,164,.5);color:var(--emerald2)}
+.formula{font-family:var(--font-mono);font-size:.76rem;color:var(--muted2);line-height:1.7}
+.chart-card{display:flex;flex-direction:column;gap:10px}
+.chart-card canvas{width:100%;height:310px;display:block;border-radius:14px;background:rgba(1,8,7,.5);border:1px solid var(--line)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.76rem;color:var(--muted2)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.explain-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.note{border:1px solid var(--line);background:var(--surface);border-radius:18px;padding:20px 22px}
+.note h3{font-family:var(--font-head);font-size:1.04rem;margin:0 0 7px;font-weight:600}
+.note p{margin:0;color:var(--muted);font-size:.9rem}
+.note code{font-family:var(--font-mono);font-size:.82em;color:var(--gold2);background:rgba(242,196,109,.08);border:1px solid rgba(242,196,109,.2);border-radius:6px;padding:1px 5px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:520px}
+th{text-align:left;color:var(--muted2);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--muted)}
+td:first-child{font-family:var(--font-mono);color:var(--gold2)}
+td:last-child{color:var(--emerald2);font-weight:600}
+tr:last-child td{border-bottom:0}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.fact{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:15px 16px}
+.fact strong{display:block;font-family:var(--font-head);font-size:1.05rem;color:var(--emerald2)}
+.fact span{display:block;font-size:.8rem;color:var(--muted);margin-top:3px}
+footer.site{margin-top:72px;border-top:1px solid var(--line);padding:30px 0 40px;background:rgba(1,7,6,.55)}
+.foot{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.foot .left{display:flex;align-items:center;gap:12px}
+.foot .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:20px;color:#0a1a15;background:linear-gradient(135deg,var(--emerald2),var(--emerald) 55%,#1fa77d)}
+.foot small{display:block;color:var(--muted2);font-size:.78rem}
+.foot .links{display:flex;flex-wrap:wrap;gap:14px;font-size:.82rem;color:var(--muted)}
+.foot .links a:hover{color:var(--emerald2)}
+.copyline{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted2);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+@media (max-width:900px){
+  .calc-grid,.explain-grid{grid-template-columns:1fr}
+  .facts{grid-template-columns:1fr}
+  .navlinks{display:none}
+}
+@media (max-width:560px){
+  .hero{padding-top:44px}
+  .card{padding:20px}
+  .result .val{font-size:2.1rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="bg-grid"></div>
+
+<header class="site" id="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><span class="mark">✦</span><span data-i18n="brand">Elo Vasco ↔ FIDE</span></a>
+    <nav class="navlinks">
+      <a href="#calc" data-i18n="nav.calc">Calculadora</a>
+      <a href="#estudio" data-i18n="nav.study">El estudio</a>
+      <a href="#tabla" data-i18n="nav.table">Tabla</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang" role="group" aria-label="Idioma">
+        <button type="button" data-lang="es" class="active">ES</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero" id="calc">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Herramienta · Ajedrez vasco</span></span>
+    <h1><span data-i18n="hero.title1">Elo Vasco</span> <span class="grad">↔ Elo FIDE</span></h1>
+    <p class="lead" data-i18n="hero.lead">Convierte entre el Elo Vasco y el Elo FIDE con la fórmula del estudio de Pedro Castro.</p>
+    <p class="sub" data-i18n="hero.sub">Es una media aproximada, no una equivalencia exacta: sirve para hacerse una idea del nivel FIDE equivalente a partir del Elo Vasco (o al revés).</p>
+  </div>
+</section>
+
+<section style="padding-top:10px">
+  <div class="wrap">
+    <div class="calc-grid">
+      <div class="card elo-calc">
+        <div class="mode-switch" role="tablist">
+          <button type="button" class="active" data-elo-mode="v2f" data-i18n="mode.v2f">Vasco → FIDE</button>
+          <button type="button" data-elo-mode="f2v" data-i18n="mode.f2v">FIDE → Vasco</button>
+        </div>
+        <div class="input-row">
+          <input type="number" id="eloInput" value="1700" min="1000" max="2700" step="1" aria-label="Elo">
+          <input type="range" id="eloRange" value="1700" min="1000" max="2700" step="1" aria-label="Deslizador Elo">
+        </div>
+        <div class="result">
+          <div>
+            <div class="lab" id="eloResLab">Elo FIDE</div>
+            <div class="val" id="eloResult">1509</div>
+            <div class="both" id="eloBoth">1700 Vasco ≈ 1509 FIDE</div>
+          </div>
+          <div class="btns">
+            <button class="btn" id="eloSwap" data-i18n="btn.swap">Cambiar sentido</button>
+            <button class="btn" id="eloCopy" data-i18n="btn.copy">Copiar resultado</button>
+          </div>
+        </div>
+        <div class="formula" id="eloFormula">FIDE = 2646,9 × ln(Vasco) − 18177</div>
+      </div>
+      <div class="card chart-card">
+        <canvas id="eloChart" aria-label="Gráfica Elo Vasco / FIDE"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--emerald2)"></i><span data-i18n="leg.curve">Conversión del estudio</span></span>
+          <span><i style="background:rgba(255,255,255,.35);border-top:2px dashed rgba(255,255,255,.4);height:0"></i><span data-i18n="leg.diag">Referencia 1:1</span></span>
+          <span><i style="background:var(--gold2);height:8px;width:8px;border-radius:50%"></i><span data-i18n="leg.point">Tu valor</span></span>
+        </div>
+      </div>
+    </div>
+    <div class="facts" id="facts"></div>
+  </div>
+</section>
+
+<section id="estudio">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span><span data-i18n="study.eyebrow">El estudio</span></span>
+    <h2><span data-i18n="study.title1">Qué dice la</span> <span class="grad" data-i18n="study.title2">conversión</span></h2>
+    <p class="sec-sub" data-i18n="study.sub">Por encima de 2150 puntos el Elo Vasco y el FIDE suelen coincidir. Por debajo, el FIDE tiende a ser menor cuanto más baja es la puntuación.</p>
+    <div class="explain-grid" id="studyNotes"></div>
+  </div>
+</section>
+
+<section id="tabla">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span><span data-i18n="table.eyebrow">Referencia rápida</span></span>
+    <h2><span data-i18n="table.title1">Equivalencias</span> <span class="grad" data-i18n="table.title2">aproximadas</span></h2>
+    <p class="sec-sub" data-i18n="table.sub">Valores calculados con la fórmula del estudio. Recuerda que son medias: dos jugadores con el mismo Elo Vasco pueden tener Elos FIDE muy distintos.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th data-i18n="th.vasco">Elo Vasco</th><th data-i18n="th.fide">Elo FIDE aprox.</th><th data-i18n="th.diff">Diferencia</th></tr></thead>
+        <tbody id="refBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot">
+      <div class="left">
+        <span class="mark">✦</span>
+        <div><strong style="font-family:var(--font-head)">Elo Vasco ↔ Elo FIDE</strong><small data-i18n="foot.tag">Conversión aproximada · estudio de Pedro Castro</small></div>
+      </div>
+      <div class="links">
+        <a href="https://danasah-chess.duckdns.org/" target="_blank" rel="noopener">DanaȘah ↗</a>
+        <a href="https://caligula-chess.duckdns.org/" target="_blank" rel="noopener">Caligula ↗</a>
+        <a href="https://sites.google.com/site/danasah/calculadora-elo-vasco" target="_blank" rel="noopener" data-i18n="foot.old">Página original ↗</a>
+      </div>
+    </div>
+    <div class="copyline">
+      <span data-i18n="foot.copy">© Pedro Castro · Calculadora Elo Vasco ↔ FIDE</span>
+      <span data-i18n="foot.note">Conversión aproximada, no oficial</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const T = {
+  es: {
+    'brand':'Elo Vasco ↔ FIDE','nav.calc':'Calculadora','nav.study':'El estudio','nav.table':'Tabla',
+    'hero.eyebrow':'Herramienta · Ajedrez vasco','hero.title1':'Elo Vasco',
+    'hero.lead':'Convierte entre el Elo Vasco y el Elo FIDE con la fórmula del estudio de Pedro Castro.',
+    'hero.sub':'Es una media aproximada, no una equivalencia exacta: sirve para hacerse una idea del nivel FIDE equivalente a partir del Elo Vasco (o al revés).',
+    'mode.v2f':'Vasco → FIDE','mode.f2v':'FIDE → Vasco','btn.swap':'Cambiar sentido','btn.copy':'Copiar resultado','btn.copied':'¡Copiado!',
+    'leg.curve':'Conversión del estudio','leg.diag':'Referencia 1:1','leg.point':'Tu valor',
+    'study.eyebrow':'El estudio','study.title1':'Qué dice la','study.title2':'conversión',
+    'study.sub':'Por encima de 2150 puntos el Elo Vasco y el FIDE suelen coincidir. Por debajo, el FIDE tiende a ser menor cuanto más baja es la puntuación.',
+    'table.eyebrow':'Referencia rápida','table.title1':'Equivalencias','table.title2':'aproximadas',
+    'table.sub':'Valores calculados con la fórmula del estudio. Recuerda que son medias: dos jugadores con el mismo Elo Vasco pueden tener Elos FIDE muy distintos.',
+    'th.vasco':'Elo Vasco','th.fide':'Elo FIDE aprox.','th.diff':'Diferencia',
+    'foot.tag':'Conversión aproximada · estudio de Pedro Castro','foot.old':'Página original ↗','foot.copy':'© Pedro Castro · Calculadora Elo Vasco ↔ FIDE','foot.note':'Conversión aproximada, no oficial'
+  },
+  en: {
+    'brand':'Basque Elo ↔ FIDE','nav.calc':'Calculator','nav.study':'The study','nav.table':'Table',
+    'hero.eyebrow':'Tool · Basque chess','hero.title1':'Basque Elo',
+    'hero.lead':'Convert between Basque Elo and FIDE Elo with the formula from Pedro Castro’s study.',
+    'hero.sub':'It is an approximate average, not an exact equivalence: it gives you an idea of the equivalent FIDE level from Basque Elo (or the other way round).',
+    'mode.v2f':'Basque → FIDE','mode.f2v':'FIDE → Basque','btn.swap':'Swap direction','btn.copy':'Copy result','btn.copied':'Copied!',
+    'leg.curve':'Study conversion','leg.diag':'1:1 reference','leg.point':'Your value',
+    'study.eyebrow':'The study','study.title1':'What the','study.title2':'conversion says',
+    'study.sub':'Above 2150 points Basque Elo and FIDE Elo usually match. Below that, FIDE tends to be lower the lower the score is.',
+    'table.eyebrow':'Quick reference','table.title1':'Approximate','table.title2':'equivalences',
+    'table.sub':'Values calculated with the study formula. Remember these are averages: two players with the same Basque Elo may have very different FIDE Elos.',
+    'th.vasco':'Basque Elo','th.fide':'Approx. FIDE Elo','th.diff':'Difference',
+    'foot.tag':'Approximate conversion · Pedro Castro’s study','foot.old':'Original page ↗','foot.copy':'© Pedro Castro · Basque Elo ↔ FIDE calculator','foot.note':'Approximate, unofficial conversion'
+  }
+};
+let lang = localStorage.getItem('elovasco-lang') || ((navigator.language||'es').toLowerCase().startsWith('en') ? 'en' : 'es');
+
+const STUDY = {
+  es: [
+    ['La tendencia','Si usamos una línea de tendencia logarítmica, el Elo Vasco suele coincidir con el FIDE por encima de los 2150 puntos. En los 2100 los jugadores con Elo Vasco suelen tener unos 25 puntos menos de FIDE de media; en 2000 unos 50; en 1900 unos 100; en 1800 unos 150; en 1700 unos 200; en 1600 unos 250; en 1500 unos 300; en 1400 unos 400; y en 1300 unos 500.'],
+    ['De dónde sale','Se usaron las listas de la FIDE y la lista de Elo Vasco de Miguel Ángel Almansa de julio de 2018 (unos 600 jugadores con ambos Elos, prácticamente todos los disponibles por encima de 2250). El estudio se hizo cuando aún no había salido la lista vasca de julio de 2019.'],
+    ['Cómo leerlo','Es una media de Elo de jugadores con un valor semejante, no una regla fija. Por ejemplo, es posible encontrar jugadores con 1700 de Elo Vasco que tienen un FIDE parecido y otros que se quedan en 1100; la media para 1700 ronda 1509–1511.'],
+    ['Las fórmulas','Para pasar de Vasco a FIDE: <code>FIDE = 2646,9 × ln(Vasco) − 18177</code>. En sentido contrario: <code>Vasco = e ^ ((FIDE + 18177) / 2646,9)</code>. El logaritmo es el natural o neperiano.']
+  ],
+  en: [
+    ['The trend','Using a logarithmic trend line, Basque Elo usually matches FIDE above 2150 points. At 2100 players with that Basque Elo tend to have about 25 FIDE points less on average; at 2000 about 50; at 1900 about 100; at 1800 about 150; at 1700 about 200; at 1600 about 250; at 1500 about 300; at 1400 about 400; and at 1300 about 500.'],
+    ['Where it comes from','It uses FIDE rating lists and Miguel Ángel Almansa’s Basque Elo list from July 2018 (about 600 players with both ratings, practically everyone available above 2250). The study was made before the July 2019 Basque list appeared.'],
+    ['How to read it','It is an average rating of players with a similar value, not a fixed rule. For example, some players with 1700 Basque Elo have a similar FIDE rating while others stay around 1100; the average for 1700 is around 1509–1511.'],
+    ['The formulas','Basque to FIDE: <code>FIDE = 2646.9 × ln(Basque) − 18177</code>. The other way: <code>Basque = e ^ ((FIDE + 18177) / 2646.9)</code>. The logarithm is the natural (Napierian) one.']
+  ]
+};
+const FACTS = {
+  es: [['2150+','Por encima de este nivel, Elo Vasco y FIDE suelen coincidir'],['~600 jugadores','Base del estudio: listas FIDE y lista vasca de julio de 2018 (Miguel Ángel Almansa)'],['1700 Vasco ≈ 1509 FIDE','Ejemplo de la fórmula; en 1300 la diferencia ronda 500 puntos']],
+  en: [['2150+','Above this level, Basque Elo and FIDE usually match'],['~600 players','Study base: FIDE lists and the July 2018 Basque list (Miguel Ángel Almansa)'],['1700 Basque ≈ 1509 FIDE','Formula example; at 1300 the gap is around 500 points']]
+};
+const REF = [2200,2150,2100,2000,1900,1800,1700,1600,1500,1400,1300];
+
+function vascoToFide(v){ return 2646.9 * Math.log(v) - 18177; }
+function fideToVasco(f){ return Math.exp((f + 18177) / 2646.9); }
+
+const eloInput = document.getElementById('eloInput');
+const eloRange = document.getElementById('eloRange');
+const eloResult = document.getElementById('eloResult');
+const eloResLab = document.getElementById('eloResLab');
+const eloBoth = document.getElementById('eloBoth');
+const eloFormula = document.getElementById('eloFormula');
+const eloCopy = document.getElementById('eloCopy');
+let eloMode = 'v2f';
+let copyTimer = null;
+
+function currentPair(){
+  let val = parseFloat(eloInput.value);
+  if (isNaN(val)) val = eloMode==='v2f'?1700:1509;
+  if (eloMode==='v2f'){ val = Math.min(2700, Math.max(1000, val)); return {v: val, f: vascoToFide(val)}; }
+  val = Math.min(2700, Math.max(600, val)); return {v: fideToVasco(val), f: val};
+}
+function update(){
+  const {v,f} = currentPair();
+  const t = T[lang];
+  if (eloMode==='v2f'){
+    eloResLab.textContent = lang==='es'?'Elo FIDE':'FIDE Elo';
+    eloResult.textContent = Math.round(f);
+    eloBoth.textContent = `${Math.round(v)} ${lang==='es'?'Vasco':'Basque'} ≈ ${Math.round(f)} FIDE`;
+    eloFormula.textContent = lang==='es' ? 'FIDE = 2646,9 × ln(Vasco) − 18177' : 'FIDE = 2646.9 × ln(Basque) − 18177';
+  } else {
+    eloResLab.textContent = lang==='es'?'Elo Vasco':'Basque Elo';
+    eloResult.textContent = Math.round(v);
+    eloBoth.textContent = `${Math.round(f)} FIDE ≈ ${Math.round(v)} ${lang==='es'?'Vasco':'Basque'}`;
+    eloFormula.textContent = lang==='es' ? 'Vasco = e ^ ((FIDE + 18177) / 2646,9)' : 'Basque = e ^ ((FIDE + 18177) / 2646.9)';
+  }
+  drawChart(v,f);
+}
+function drawChart(v,f){
+  const c = document.getElementById('eloChart'); if(!c) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 500, h = c.clientHeight || 310;
+  c.width = Math.round(w*dpr); c.height = Math.round(h*dpr);
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const pad = {l:46,r:16,t:16,b:34};
+  const xmin=1000, xmax=2700, ymin=0, ymax=2800;
+  const X = x => pad.l + (x-xmin)/(xmax-xmin)*(w-pad.l-pad.r);
+  const Y = y => h-pad.b - (y-ymin)/(ymax-ymin)*(h-pad.t-pad.b);
+  ctx.font = '11px Inter, sans-serif'; ctx.fillStyle = 'rgba(152,179,170,.9)'; ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+  for(let xv=1000; xv<=2700; xv+=300){ ctx.beginPath(); ctx.moveTo(X(xv),pad.t); ctx.lineTo(X(xv),h-pad.b); ctx.stroke(); ctx.fillText(String(xv), X(xv)-13, h-12); }
+  for(let yv=0; yv<=2800; yv+=400){ ctx.beginPath(); ctx.moveTo(pad.l,Y(yv)); ctx.lineTo(w-pad.r,Y(yv)); ctx.stroke(); ctx.fillText(String(yv), 6, Y(yv)+4); }
+  ctx.fillStyle = 'rgba(152,179,170,.65)'; ctx.fillText(lang==='es'?'Elo Vasco →':'Basque Elo →', w/2-38, h-6);
+  ctx.setLineDash([5,5]); ctx.strokeStyle='rgba(255,255,255,.28)'; ctx.beginPath(); ctx.moveTo(X(1000),Y(1000)); ctx.lineTo(X(2700),Y(2700)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle='#8bf0cc'; ctx.lineWidth=2.6; ctx.beginPath(); let first=true;
+  for(let xv=1000; xv<=2700; xv+=10){ const yv=Math.max(ymin,Math.min(ymax,vascoToFide(xv))); if(first){ ctx.moveTo(X(xv),Y(yv)); first=false; } else ctx.lineTo(X(xv),Y(yv)); }
+  ctx.stroke();
+  const mx = X(Math.min(xmax,Math.max(xmin,v))), my = Y(Math.min(ymax,Math.max(ymin,f)));
+  ctx.beginPath(); ctx.arc(mx,my,12,0,Math.PI*2); ctx.fillStyle='rgba(242,196,109,.18)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(mx,my,5.5,0,Math.PI*2); ctx.fillStyle='#ffe2a6'; ctx.fill(); ctx.strokeStyle='#03110e'; ctx.lineWidth=2; ctx.stroke();
+}
+
+function build(){
+  const t = T[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.textContent = t[k]; });
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+  document.documentElement.lang = lang;
+  document.title = lang==='es' ? 'Elo Vasco ↔ Elo FIDE — Calculadora' : 'Basque Elo ↔ FIDE Elo — Calculator';
+  const md = document.querySelector('meta[name=description]');
+  if(md) md.content = lang==='es'
+    ? 'Calculadora para convertir entre el Elo Vasco y el Elo FIDE con la fórmula del estudio de Pedro Castro. Conversión aproximada con gráfica y tabla de referencia.'
+    : 'Calculator to convert between Basque Elo and FIDE Elo with the formula from Pedro Castro’s study. Approximate conversion with chart and reference table.';
+  document.getElementById('facts').innerHTML = FACTS[lang].map(([a,b])=>`<div class="fact"><strong>${a}</strong><span>${b}</span></div>`).join('');
+  document.getElementById('studyNotes').innerHTML = STUDY[lang].map(([h,d])=>`<div class="note"><h3>${h}</h3><p>${d}</p></div>`).join('');
+  document.getElementById('refBody').innerHTML = REF.map(v=>{
+    const f = Math.round(vascoToFide(v));
+    return `<tr><td>${v}</td><td>${f}</td><td>${v-f>0?'+':''}${v-f}</td></tr>`;
+  }).join('');
+  eloCopy.textContent = t['btn.copy']; eloCopy.classList.remove('ok');
+  update();
+}
+
+function setMode(mode, keepValue){
+  eloMode = mode;
+  document.querySelectorAll('[data-elo-mode]').forEach(b=>b.classList.toggle('active', b.dataset.eloMode===mode));
+  if (!keepValue){
+    const p = currentPair();
+    const val = mode==='f2v' ? Math.round(p.f) : Math.round(p.v);
+    eloInput.value = val; eloRange.value = val;
+  }
+  eloRange.min = mode==='f2v' ? 600 : 1000;
+  eloRange.max = 2700;
+  eloRange.value = Math.min(+eloRange.max, Math.max(+eloRange.min, +eloInput.value || +eloRange.min));
+  update();
+}
+document.querySelectorAll('[data-elo-mode]').forEach(b=>b.addEventListener('click', ()=>setMode(b.dataset.eloMode, false)));
+eloRange.addEventListener('input', ()=>{ eloInput.value = eloRange.value; update(); });
+eloInput.addEventListener('input', ()=>{ eloRange.value = Math.min(+eloRange.max, Math.max(+eloRange.min, +eloInput.value || +eloRange.min)); update(); });
+document.getElementById('eloSwap').addEventListener('click', ()=>{
+  const p = currentPair();
+  const newMode = eloMode==='v2f' ? 'f2v' : 'v2f';
+  eloMode = newMode;
+  document.querySelectorAll('[data-elo-mode]').forEach(b=>b.classList.toggle('active', b.dataset.eloMode===eloMode));
+  const val = eloMode==='f2v' ? Math.round(p.f) : Math.round(p.v);
+  eloInput.value = val; eloRange.min = eloMode==='f2v'?600:1000; eloRange.max=2700; eloRange.value = val;
+  update();
+});
+eloCopy.addEventListener('click', async ()=>{
+  const {v,f} = currentPair();
+  const text = lang==='es' ? `${Math.round(v)} Elo Vasco ≈ ${Math.round(f)} Elo FIDE` : `${Math.round(v)} Basque Elo ≈ ${Math.round(f)} FIDE Elo`;
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(_){} ta.remove(); }
+  eloCopy.textContent = T[lang]['btn.copied']; eloCopy.classList.add('ok');
+  clearTimeout(copyTimer); copyTimer = setTimeout(()=>{ eloCopy.textContent = T[lang]['btn.copy']; eloCopy.classList.remove('ok'); }, 1800);
+});
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click', ()=>{ lang = b.dataset.lang; localStorage.setItem('elovasco-lang', lang); build(); }));
+const header = document.querySelector('header.site');
+window.addEventListener('scroll', ()=>{ header.classList.toggle('scrolled', window.scrollY > 8); }, {passive:true});
+window.addEventListener('resize', ()=>{ const p = currentPair(); drawChart(p.v,p.f); });
+build();
+</script>
+</body>
+</html>
